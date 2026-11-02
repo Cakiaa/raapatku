@@ -1,0 +1,660 @@
+// Skema RapatKu. Mereplikasi 1:1 tabel, kolom, index, dan foreign key dari migrasi Laravel
+// (backend/database/migrations) sehingga database yang sama dapat dipakai kedua backend.
+// Nama field memakai snake_case (= nama kolom) agar data & respons API identik.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// ---------- Master data ----------
+
+model Department {
+  id          BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  code        String    @unique(map: "departments_code_unique") @db.VarChar(30)
+  name        String    @db.VarChar(150)
+  description String?   @db.Text
+  is_active   Boolean   @default(true)
+  created_at  DateTime? @db.Timestamp(0)
+  updated_at  DateTime? @db.Timestamp(0)
+  deleted_at  DateTime? @db.Timestamp(0)
+
+  users User[]
+
+  @@map("departments")
+}
+
+model Position {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  code       String    @unique(map: "positions_code_unique") @db.VarChar(30)
+  name       String    @db.VarChar(150)
+  /// Semakin kecil semakin tinggi jabatannya
+  level      Int       @default(100) @db.UnsignedSmallInt
+  is_active  Boolean   @default(true)
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+  deleted_at DateTime? @db.Timestamp(0)
+
+  users User[]
+
+  @@map("positions")
+}
+
+model User {
+  id                BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  name              String    @db.VarChar(150)
+  email             String    @unique(map: "users_email_unique") @db.VarChar(255)
+  nip               String?   @unique(map: "users_nip_unique") @db.VarChar(30)
+  phone             String?   @db.VarChar(20)
+  department_id     BigInt?   @db.UnsignedBigInt
+  position_id       BigInt?   @db.UnsignedBigInt
+  email_verified_at DateTime? @db.Timestamp(0)
+  password          String    @db.VarChar(255)
+  is_active         Boolean   @default(true)
+  last_login_at     DateTime? @db.Timestamp(0)
+  remember_token    String?   @db.VarChar(100)
+  created_at        DateTime? @db.Timestamp(0)
+  updated_at        DateTime? @db.Timestamp(0)
+  deleted_at        DateTime? @db.Timestamp(0)
+
+  department Department? @relation(fields: [department_id], references: [id], onDelete: SetNull, onUpdate: Restrict, map: "users_department_id_foreign")
+  position   Position?   @relation(fields: [position_id], references: [id], onDelete: SetNull, onUpdate: Restrict, map: "users_position_id_foreign")
+  roles      RoleUser[]
+
+  meetings_led         Meeting[]               @relation("MeetingLeader")
+  meetings_moderated   Meeting[]               @relation("MeetingModerator")
+  meetings_noted       Meeting[]               @relation("MeetingMinuteTaker")
+  meetings_created     Meeting[]               @relation("MeetingCreator")
+  meetings_updated     Meeting[]               @relation("MeetingUpdater")
+  participations       MeetingParticipant[]
+  invitations          MeetingInvitation[]
+  attendances          MeetingAttendance[]     @relation("AttendanceUser")
+  attendances_fixed    MeetingAttendance[]     @relation("AttendanceCorrector")
+  qr_tokens            QrCheckinToken[]
+  minutes_taken        MeetingMinute[]         @relation("MinuteTaker")
+  minutes_approved     MeetingMinute[]         @relation("MinuteApprover")
+  minutes_published    MeetingMinute[]         @relation("MinutePublisher")
+  minutes_updated      MeetingMinute[]         @relation("MinuteUpdater")
+  minute_revisions     MeetingMinuteRevision[]
+  decisions_created    MeetingDecision[]
+  tasks_assigned       FollowUpTask[]          @relation("TaskAssignee")
+  tasks_created        FollowUpTask[]          @relation("TaskCreator")
+  attachments_uploaded MeetingAttachment[]
+  audit_logs           AuditLog[]
+
+  @@index([phone], map: "users_phone_index")
+  @@index([is_active], map: "users_is_active_index")
+  @@map("users")
+}
+
+model PasswordResetToken {
+  email      String    @id @db.VarChar(255)
+  token      String    @db.VarChar(255)
+  created_at DateTime? @db.Timestamp(0)
+
+  @@map("password_reset_tokens")
+}
+
+model Session {
+  id            String  @id @db.VarChar(255)
+  user_id       BigInt? @db.UnsignedBigInt
+  ip_address    String? @db.VarChar(45)
+  user_agent    String? @db.Text
+  payload       String  @db.LongText
+  last_activity Int
+
+  @@index([user_id], map: "sessions_user_id_index")
+  @@index([last_activity], map: "sessions_last_activity_index")
+  @@map("sessions")
+}
+
+model Cache {
+  key        String @id @db.VarChar(255)
+  value      String @db.MediumText
+  expiration Int
+
+  @@index([expiration], map: "cache_expiration_index")
+  @@map("cache")
+}
+
+model CacheLock {
+  key        String @id @db.VarChar(255)
+  owner      String @db.VarChar(255)
+  expiration Int
+
+  @@index([expiration], map: "cache_locks_expiration_index")
+  @@map("cache_locks")
+}
+
+model Job {
+  id           BigInt @id @default(autoincrement()) @db.UnsignedBigInt
+  queue        String @db.VarChar(255)
+  payload      String @db.LongText
+  attempts     Int    @db.UnsignedTinyInt
+  reserved_at  Int?   @db.UnsignedInt
+  available_at Int    @db.UnsignedInt
+  created_at   Int    @db.UnsignedInt
+
+  @@index([queue], map: "jobs_queue_index")
+  @@map("jobs")
+}
+
+model JobBatch {
+  id             String  @id @db.VarChar(255)
+  name           String  @db.VarChar(255)
+  total_jobs     Int
+  pending_jobs   Int
+  failed_jobs    Int
+  failed_job_ids String  @db.LongText
+  options        String? @db.MediumText
+  cancelled_at   Int?
+  created_at     Int
+  finished_at    Int?
+
+  @@map("job_batches")
+}
+
+model FailedJob {
+  id         BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  uuid       String   @unique(map: "failed_jobs_uuid_unique") @db.VarChar(255)
+  connection String   @db.Text
+  queue      String   @db.Text
+  payload    String   @db.LongText
+  exception  String   @db.LongText
+  failed_at  DateTime @default(now()) @db.Timestamp(0)
+
+  @@map("failed_jobs")
+}
+
+model PersonalAccessToken {
+  id             BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  tokenable_type String    @db.VarChar(255)
+  tokenable_id   BigInt    @db.UnsignedBigInt
+  name           String    @db.Text
+  token          String    @unique(map: "personal_access_tokens_token_unique") @db.VarChar(64)
+  abilities      String?   @db.Text
+  last_used_at   DateTime? @db.Timestamp(0)
+  expires_at     DateTime? @db.Timestamp(0)
+  created_at     DateTime? @db.Timestamp(0)
+  updated_at     DateTime? @db.Timestamp(0)
+
+  @@index([tokenable_type, tokenable_id], map: "personal_access_tokens_tokenable_type_tokenable_id_index")
+  @@index([expires_at], map: "personal_access_tokens_expires_at_index")
+  @@map("personal_access_tokens")
+}
+
+// ---------- Role & permission ----------
+
+model Role {
+  id           BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  /// Slug: admin, pimpinan, notulis, peserta
+  name         String    @unique(map: "roles_name_unique") @db.VarChar(50)
+  display_name String    @db.VarChar(100)
+  description  String?   @db.VarChar(255)
+  created_at   DateTime? @db.Timestamp(0)
+  updated_at   DateTime? @db.Timestamp(0)
+
+  users       RoleUser[]
+  permissions PermissionRole[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id           BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  /// Format modul.aksi, mis. meetings.create
+  name         String    @unique(map: "permissions_name_unique") @db.VarChar(100)
+  display_name String    @db.VarChar(150)
+  group        String    @db.VarChar(50)
+  created_at   DateTime? @db.Timestamp(0)
+  updated_at   DateTime? @db.Timestamp(0)
+
+  roles PermissionRole[]
+
+  @@index([group], map: "permissions_group_index")
+  @@map("permissions")
+}
+
+model RoleUser {
+  role_id    BigInt    @db.UnsignedBigInt
+  user_id    BigInt    @db.UnsignedBigInt
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+
+  role Role @relation(fields: [role_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "role_user_role_id_foreign")
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "role_user_user_id_foreign")
+
+  @@id([role_id, user_id])
+  @@index([user_id], map: "role_user_user_id_index")
+  @@map("role_user")
+}
+
+model PermissionRole {
+  permission_id BigInt @db.UnsignedBigInt
+  role_id       BigInt @db.UnsignedBigInt
+
+  permission Permission @relation(fields: [permission_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "permission_role_permission_id_foreign")
+  role       Role       @relation(fields: [role_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "permission_role_role_id_foreign")
+
+  @@id([permission_id, role_id])
+  @@index([role_id], map: "permission_role_role_id_index")
+  @@map("permission_role")
+}
+
+// ---------- Rapat ----------
+
+model Meeting {
+  id                     BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  /// Otomatis: RPT-YYYYMM-NNNN
+  code                   String    @unique(map: "meetings_code_unique") @db.VarChar(30)
+  title                  String    @db.VarChar(255)
+  category               String    @db.VarChar(50)
+  agenda                 String    @db.Text
+  description            String?   @db.Text
+  /// Disimpan dalam UTC; kolom timezone dipakai untuk tampilan & pesan undangan.
+  start_at               DateTime  @db.DateTime(0)
+  end_at                 DateTime  @db.DateTime(0)
+  timezone               String    @default("Asia/Jakarta") @db.VarChar(64)
+  /// online | offline | hybrid
+  type                   String    @db.VarChar(10)
+  online_platform        String?   @db.VarChar(50)
+  online_link            String?   @db.VarChar(500)
+  location               String?   @db.VarChar(255)
+  room                   String?   @db.VarChar(100)
+  leader_id              BigInt    @db.UnsignedBigInt
+  moderator_id           BigInt?   @db.UnsignedBigInt
+  minute_taker_id        BigInt?   @db.UnsignedBigInt
+  confirmation_deadline  DateTime? @db.DateTime(0)
+  attendance_open_at     DateTime? @db.DateTime(0)
+  attendance_close_at    DateTime? @db.DateTime(0)
+  late_tolerance_minutes Int       @default(15) @db.UnsignedSmallInt
+  notes                  String?   @db.Text
+  /// Nomor surat undangan; kosong = dibuat otomatis dari LETTER_NUMBER_FORMAT
+  letter_number          String?   @db.VarChar(100)
+  /// biasa | penting | segera | rahasia
+  letter_nature          String    @default("biasa") @db.VarChar(20)
+  /// Lampiran surat, mis. "1 berkas"; kosong = "-"
+  letter_attachment      String?   @db.VarChar(100)
+  /// draft | scheduled | ongoing | completed | cancelled
+  status                 String    @default("draft") @db.VarChar(20)
+  cancelled_at           DateTime? @db.DateTime(0)
+  cancel_reason          String?   @db.VarChar(500)
+  created_by             BigInt    @db.UnsignedBigInt
+  updated_by             BigInt?   @db.UnsignedBigInt
+  created_at             DateTime? @db.Timestamp(0)
+  updated_at             DateTime? @db.Timestamp(0)
+  deleted_at             DateTime? @db.Timestamp(0)
+
+  leader       User  @relation("MeetingLeader", fields: [leader_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "meetings_leader_id_foreign")
+  moderator    User? @relation("MeetingModerator", fields: [moderator_id], references: [id], onDelete: SetNull, onUpdate: Restrict, map: "meetings_moderator_id_foreign")
+  minute_taker User? @relation("MeetingMinuteTaker", fields: [minute_taker_id], references: [id], onDelete: SetNull, onUpdate: Restrict, map: "meetings_minute_taker_id_foreign")
+  creator      User  @relation("MeetingCreator", fields: [created_by], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "meetings_created_by_foreign")
+  updater      User? @relation("MeetingUpdater", fields: [updated_by], references: [id], onDelete: SetNull, onUpdate: Restrict, map: "meetings_updated_by_foreign")
+
+  participants       MeetingParticipant[]
+  invitations        MeetingInvitation[]
+  qr_checkin_tokens  QrCheckinToken[]
+  attendances        MeetingAttendance[]
+  minute             MeetingMinute?
+  decisions          MeetingDecision[]
+  follow_up_tasks    FollowUpTask[]
+  attachments        MeetingAttachment[]
+
+  @@index([category], map: "meetings_category_index")
+  @@index([start_at], map: "meetings_start_at_index")
+  @@index([status], map: "meetings_status_index")
+  @@index([status, start_at], map: "meetings_status_start_at_index")
+  @@index([end_at], map: "meetings_end_at_index")
+  @@map("meetings")
+}
+
+model MeetingParticipant {
+  id                      BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  meeting_id              BigInt    @db.UnsignedBigInt
+  user_id                 BigInt    @db.UnsignedBigInt
+  is_required             Boolean   @default(true)
+  /// peserta | pimpinan | moderator | notulis
+  meeting_role            String    @default("peserta") @db.VarChar(20)
+  /// pending | attending | not_attending | tentative
+  confirmation_status     String    @default("pending") @db.VarChar(20)
+  confirmed_at            DateTime? @db.DateTime(0)
+  confirmation_note       String?   @db.VarChar(500)
+  created_at              DateTime? @db.Timestamp(0)
+  updated_at              DateTime? @db.Timestamp(0)
+  reminded_day_before_at  DateTime? @db.DateTime(0)
+  reminded_hour_before_at DateTime? @db.DateTime(0)
+
+  meeting Meeting @relation(fields: [meeting_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "meeting_participants_meeting_id_foreign")
+  user    User    @relation(fields: [user_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "meeting_participants_user_id_foreign")
+
+  invitation MeetingInvitation?
+  attendance MeetingAttendance?
+
+  @@unique([meeting_id, user_id], map: "meeting_participants_meeting_id_user_id_unique")
+  @@index([user_id, confirmation_status], map: "meeting_participants_user_id_confirmation_status_index")
+  @@map("meeting_participants")
+}
+
+model MeetingInvitation {
+  id                     BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  meeting_id             BigInt    @db.UnsignedBigInt
+  meeting_participant_id BigInt    @unique(map: "meeting_invitations_meeting_participant_id_unique") @db.UnsignedBigInt
+  user_id                BigInt    @db.UnsignedBigInt
+  /// SHA-256 token mentah, untuk pencarian. Token mentah tidak disimpan.
+  token_hash             String    @unique(map: "meeting_invitations_token_hash_unique") @db.Char(64)
+  /// Token terenkripsi APP_KEY (format Laravel) agar tautan dapat dikirim ulang.
+  token_encrypted        String    @db.Text
+  /// pending | queued | submitted | sent | delivered | read | failed
+  delivery_status        String    @default("pending") @db.VarChar(20)
+  expires_at             DateTime  @db.DateTime(0)
+  revoked_at             DateTime? @db.DateTime(0)
+  first_opened_at        DateTime? @db.DateTime(0)
+  last_opened_at         DateTime? @db.DateTime(0)
+  last_sent_at           DateTime? @db.DateTime(0)
+  send_count             Int       @default(0) @db.UnsignedSmallInt
+  created_at             DateTime? @db.Timestamp(0)
+  updated_at             DateTime? @db.Timestamp(0)
+
+  meeting     Meeting            @relation(fields: [meeting_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "meeting_invitations_meeting_id_foreign")
+  participant MeetingParticipant @relation(fields: [meeting_participant_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "meeting_invitations_meeting_participant_id_foreign")
+  user        User               @relation(fields: [user_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "meeting_invitations_user_id_foreign")
+
+  message_logs WhatsappMessageLog[]
+
+  @@index([delivery_status], map: "meeting_invitations_delivery_status_index")
+  @@index([meeting_id, delivery_status], map: "meeting_invitations_meeting_id_delivery_status_index")
+  @@map("meeting_invitations")
+}
+
+model QrCheckinToken {
+  id          BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  meeting_id  BigInt    @db.UnsignedBigInt
+  token_hash  String    @unique(map: "qr_checkin_tokens_token_hash_unique") @db.Char(64)
+  valid_from  DateTime  @db.DateTime(0)
+  valid_until DateTime  @db.DateTime(0)
+  revoked_at  DateTime? @db.DateTime(0)
+  usage_count Int       @default(0) @db.UnsignedInt
+  created_by  BigInt    @db.UnsignedBigInt
+  created_at  DateTime? @db.Timestamp(0)
+  updated_at  DateTime? @db.Timestamp(0)
+
+  meeting     Meeting             @relation(fields: [meeting_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "qr_checkin_tokens_meeting_id_foreign")
+  creator     User                @relation(fields: [created_by], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "qr_checkin_tokens_created_by_foreign")
+  attendances MeetingAttendance[]
+
+  @@index([meeting_id, valid_until], map: "qr_checkin_tokens_meeting_id_valid_until_index")
+  @@map("qr_checkin_tokens")
+}
+
+model MeetingAttendance {
+  id                     BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  meeting_id             BigInt    @db.UnsignedBigInt
+  meeting_participant_id BigInt    @unique(map: "meeting_attendances_meeting_participant_id_unique") @db.UnsignedBigInt
+  user_id                BigInt    @db.UnsignedBigInt
+  /// not_checked_in | present | late | excused | sick | absent
+  status                 String    @default("not_checked_in") @db.VarChar(20)
+  /// Selalu waktu server (UTC)
+  checked_in_at          DateTime? @db.DateTime(0)
+  /// invitation_link | account | qr | admin
+  method                 String?   @db.VarChar(20)
+  qr_checkin_token_id    BigInt?   @db.UnsignedBigInt
+  ip_address             String?   @db.VarChar(45)
+  user_agent             String?   @db.VarChar(500)
+  corrected_by           BigInt?   @db.UnsignedBigInt
+  corrected_at           DateTime? @db.DateTime(0)
+  correction_reason      String?   @db.VarChar(500)
+  note                   String?   @db.VarChar(500)
+  created_at             DateTime? @db.Timestamp(0)
+  updated_at             DateTime? @db.Timestamp(0)
+
+  meeting     Meeting            @relation(fields: [meeting_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "meeting_attendances_meeting_id_foreign")
+  participant MeetingParticipant @relation(fields: [meeting_participant_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "meeting_attendances_meeting_participant_id_foreign")
+  user        User               @relation("AttendanceUser", fields: [user_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "meeting_attendances_user_id_foreign")
+  qr_token    QrCheckinToken?    @relation(fields: [qr_checkin_token_id], references: [id], onDelete: SetNull, onUpdate: Restrict, map: "meeting_attendances_qr_checkin_token_id_foreign")
+  corrector   User?              @relation("AttendanceCorrector", fields: [corrected_by], references: [id], onDelete: SetNull, onUpdate: Restrict, map: "meeting_attendances_corrected_by_foreign")
+
+  @@unique([meeting_id, user_id], map: "meeting_attendances_meeting_id_user_id_unique")
+  @@index([meeting_id, status], map: "meeting_attendances_meeting_id_status_index")
+  @@map("meeting_attendances")
+}
+
+// ---------- Notulensi, keputusan, tindak lanjut ----------
+
+model MeetingMinute {
+  id                 BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  meeting_id         BigInt    @unique(map: "meeting_minutes_meeting_id_unique") @db.UnsignedBigInt
+  minute_taker_id    BigInt?   @db.UnsignedBigInt
+  /// draft | pending_approval | approved | revision_required | published
+  status             String    @default("draft") @db.VarChar(30)
+  template           String?   @db.VarChar(50)
+  discussion_summary String?   @db.LongText
+  issues             String?   @db.LongText
+  proposals          String?   @db.LongText
+  conclusion         String?   @db.LongText
+  /// Rencana tindak lanjut; menjadi follow_up_tasks saat notulensi diterbitkan.
+  action_items       Json?
+  attendance_notes   String?   @db.Text
+  version            Int       @default(1) @db.UnsignedInt
+  submitted_at       DateTime? @db.DateTime(0)
+  approved_by        BigInt?   @db.UnsignedBigInt
+  approved_at        DateTime? @db.DateTime(0)
+  revision_note      String?   @db.Text
+  published_by       BigInt?   @db.UnsignedBigInt
+  published_at       DateTime? @db.DateTime(0)
+  updated_by         BigInt?   @db.UnsignedBigInt
+  /// Waktu salinan berhasil masuk database arsip sekolah (null = belum / akan dicoba ulang)
+  archived_at        DateTime? @db.DateTime(0)
+  archive_attempts   Int       @default(0) @db.UnsignedInt
+  archive_error      String?   @db.VarChar(500)
+  /// Waktu berkas notulensi berhasil diterima API arsip (ARCHIVE_API_URL); null = belum / akan dicoba ulang
+  api_sent_at        DateTime? @db.DateTime(0)
+  api_send_attempts  Int       @default(0) @db.UnsignedInt
+  api_send_error     String?   @db.VarChar(500)
+  created_at         DateTime? @db.Timestamp(0)
+  updated_at         DateTime? @db.Timestamp(0)
+  deleted_at         DateTime? @db.Timestamp(0)
+
+  meeting      Meeting @relation(fields: [meeting_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "meeting_minutes_meeting_id_foreign")
+  minute_taker User?   @relation("MinuteTaker", fields: [minute_taker_id], references: [id], onDelete: SetNull, onUpdate: Restrict, map: "meeting_minutes_minute_taker_id_foreign")
+  approver     User?   @relation("MinuteApprover", fields: [approved_by], references: [id], onDelete: SetNull, onUpdate: Restrict, map: "meeting_minutes_approved_by_foreign")
+  publisher    User?   @relation("MinutePublisher", fields: [published_by], references: [id], onDelete: SetNull, onUpdate: Restrict, map: "meeting_minutes_published_by_foreign")
+  updater      User?   @relation("MinuteUpdater", fields: [updated_by], references: [id], onDelete: SetNull, onUpdate: Restrict, map: "meeting_minutes_updated_by_foreign")
+
+  revisions MeetingMinuteRevision[]
+  decisions MeetingDecision[]
+
+  @@index([status], map: "meeting_minutes_status_index")
+  @@index([status, archived_at], map: "meeting_minutes_status_archived_at_index")
+  @@index([status, api_sent_at], map: "meeting_minutes_status_api_sent_at_index")
+  @@map("meeting_minutes")
+}
+
+model MeetingMinuteRevision {
+  id                BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  meeting_minute_id BigInt   @db.UnsignedBigInt
+  version           Int      @db.UnsignedInt
+  status            String   @db.VarChar(30)
+  /// Salinan lengkap isi notulensi pada versi ini
+  snapshot          Json
+  change_note       String?  @db.VarChar(500)
+  changed_by        BigInt?  @db.UnsignedBigInt
+  created_at        DateTime @default(now()) @db.Timestamp(0)
+
+  minute MeetingMinute @relation(fields: [meeting_minute_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "meeting_minute_revisions_meeting_minute_id_foreign")
+  author User?         @relation(fields: [changed_by], references: [id], onDelete: SetNull, onUpdate: Restrict, map: "meeting_minute_revisions_changed_by_foreign")
+
+  @@unique([meeting_minute_id, version], map: "meeting_minute_revisions_meeting_minute_id_version_unique")
+  @@map("meeting_minute_revisions")
+}
+
+model MeetingDecision {
+  id                BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  meeting_id        BigInt    @db.UnsignedBigInt
+  meeting_minute_id BigInt?   @db.UnsignedBigInt
+  sequence          Int       @default(1) @db.UnsignedSmallInt
+  title             String    @db.VarChar(255)
+  description       String?   @db.Text
+  created_by        BigInt?   @db.UnsignedBigInt
+  created_at        DateTime? @db.Timestamp(0)
+  updated_at        DateTime? @db.Timestamp(0)
+  deleted_at        DateTime? @db.Timestamp(0)
+
+  meeting Meeting        @relation(fields: [meeting_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "meeting_decisions_meeting_id_foreign")
+  minute  MeetingMinute? @relation(fields: [meeting_minute_id], references: [id], onDelete: SetNull, onUpdate: Restrict, map: "meeting_decisions_meeting_minute_id_foreign")
+  creator User?          @relation(fields: [created_by], references: [id], onDelete: SetNull, onUpdate: Restrict, map: "meeting_decisions_created_by_foreign")
+
+  follow_up_tasks FollowUpTask[]
+
+  @@index([meeting_id, sequence], map: "meeting_decisions_meeting_id_sequence_index")
+  @@map("meeting_decisions")
+}
+
+model FollowUpTask {
+  id                  BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  meeting_id          BigInt    @db.UnsignedBigInt
+  meeting_decision_id BigInt?   @db.UnsignedBigInt
+  title               String    @db.VarChar(255)
+  description         String?   @db.Text
+  assignee_id         BigInt    @db.UnsignedBigInt
+  /// low | medium | high | urgent
+  priority            String    @default("medium") @db.VarChar(10)
+  due_date            DateTime  @db.Date
+  /// open | in_progress | done | cancelled
+  status              String    @default("open") @db.VarChar(20)
+  /// 0-100
+  progress            Int       @default(0) @db.UnsignedTinyInt
+  completion_evidence String?   @db.Text
+  completed_at        DateTime? @db.DateTime(0)
+  created_by          BigInt?   @db.UnsignedBigInt
+  created_at          DateTime? @db.Timestamp(0)
+  updated_at          DateTime? @db.Timestamp(0)
+  deleted_at          DateTime? @db.Timestamp(0)
+
+  meeting  Meeting          @relation(fields: [meeting_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "follow_up_tasks_meeting_id_foreign")
+  decision MeetingDecision? @relation(fields: [meeting_decision_id], references: [id], onDelete: SetNull, onUpdate: Restrict, map: "follow_up_tasks_meeting_decision_id_foreign")
+  assignee User             @relation("TaskAssignee", fields: [assignee_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "follow_up_tasks_assignee_id_foreign")
+  creator  User?            @relation("TaskCreator", fields: [created_by], references: [id], onDelete: SetNull, onUpdate: Restrict, map: "follow_up_tasks_created_by_foreign")
+
+  @@index([due_date], map: "follow_up_tasks_due_date_index")
+  @@index([assignee_id, status], map: "follow_up_tasks_assignee_id_status_index")
+  @@index([status, due_date], map: "follow_up_tasks_status_due_date_index")
+  @@map("follow_up_tasks")
+}
+
+model MeetingAttachment {
+  id              BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  meeting_id      BigInt    @db.UnsignedBigInt
+  /// Lampiran milik rapat (null), atau bukti tugas: 'App\Models\FollowUpTask'
+  attachable_type String?   @db.VarChar(255)
+  attachable_id   BigInt?   @db.UnsignedBigInt
+  disk            String    @default("local") @db.VarChar(30)
+  path            String    @db.VarChar(255)
+  original_name   String    @db.VarChar(255)
+  mime_type       String    @db.VarChar(150)
+  size            BigInt    @db.UnsignedBigInt
+  uploaded_by     BigInt?   @db.UnsignedBigInt
+  created_at      DateTime? @db.Timestamp(0)
+  updated_at      DateTime? @db.Timestamp(0)
+  deleted_at      DateTime? @db.Timestamp(0)
+
+  meeting  Meeting @relation(fields: [meeting_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "meeting_attachments_meeting_id_foreign")
+  uploader User?   @relation(fields: [uploaded_by], references: [id], onDelete: SetNull, onUpdate: Restrict, map: "meeting_attachments_uploaded_by_foreign")
+
+  @@index([attachable_type, attachable_id], map: "meeting_attachments_attachable_type_attachable_id_index")
+  @@map("meeting_attachments")
+}
+
+// ---------- WhatsApp ----------
+
+model WhatsappMessageLog {
+  id                    BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  meeting_invitation_id BigInt?   @db.UnsignedBigInt
+  /// invitation | reminder | cancellation
+  purpose               String    @default("invitation") @db.VarChar(20)
+  recipient_phone       String    @db.VarChar(20)
+  template_name         String?   @db.VarChar(100)
+  language_code         String?   @db.VarChar(10)
+  /// Body request ke Cloud API (tanpa token)
+  payload               Json?
+  /// Idempotensi: satu kunci per percobaan kirim logis.
+  idempotency_key       String    @unique(map: "whatsapp_message_logs_idempotency_key_unique") @db.VarChar(100)
+  provider_message_id   String?   @unique(map: "whatsapp_message_logs_provider_message_id_unique") @db.VarChar(191)
+  /// pending | queued | submitted | sent | delivered | read | failed
+  status                String    @default("pending") @db.VarChar(20)
+  error_code            String?   @db.VarChar(50)
+  error_message         String?   @db.Text
+  attempts              Int       @default(0) @db.UnsignedSmallInt
+  queued_at             DateTime? @db.DateTime(0)
+  submitted_at          DateTime? @db.DateTime(0)
+  sent_at               DateTime? @db.DateTime(0)
+  delivered_at          DateTime? @db.DateTime(0)
+  read_at               DateTime? @db.DateTime(0)
+  failed_at             DateTime? @db.DateTime(0)
+  created_at            DateTime? @db.Timestamp(0)
+  updated_at            DateTime? @db.Timestamp(0)
+
+  invitation MeetingInvitation? @relation(fields: [meeting_invitation_id], references: [id], onDelete: SetNull, onUpdate: Restrict, map: "whatsapp_message_logs_meeting_invitation_id_foreign")
+
+  @@index([purpose], map: "whatsapp_message_logs_purpose_index")
+  @@index([recipient_phone], map: "whatsapp_message_logs_recipient_phone_index")
+  @@index([status], map: "whatsapp_message_logs_status_index")
+  @@map("whatsapp_message_logs")
+}
+
+model WebhookEvent {
+  id               BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  provider         String    @default("whatsapp") @db.VarChar(30)
+  /// Kunci deduplikasi, sha256(message_id|status|timestamp).
+  event_key        String    @db.VarChar(100)
+  event_type       String?   @db.VarChar(50)
+  payload          Json
+  signature_valid  Boolean   @default(false)
+  processed_at     DateTime? @db.DateTime(0)
+  processing_error String?   @db.Text
+  created_at       DateTime? @db.Timestamp(0)
+  updated_at       DateTime? @db.Timestamp(0)
+
+  @@unique([provider, event_key], map: "webhook_events_provider_event_key_unique")
+  @@map("webhook_events")
+}
+
+// ---------- Notifikasi & audit ----------
+
+model Notification {
+  id              String    @id @db.Char(36)
+  /// Nama kelas notifikasi (kompatibel Laravel), mis. App\Notifications\SystemMessage
+  type            String    @db.VarChar(255)
+  notifiable_type String    @db.VarChar(255)
+  notifiable_id   BigInt    @db.UnsignedBigInt
+  data            String    @db.Text
+  read_at         DateTime? @db.Timestamp(0)
+  created_at      DateTime? @db.Timestamp(0)
+  updated_at      DateTime? @db.Timestamp(0)
+
+  @@index([notifiable_type, notifiable_id], map: "notifications_notifiable_type_notifiable_id_index")
+  @@map("notifications")
+}
+
+model AuditLog {
+  id             BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id        BigInt?  @db.UnsignedBigInt
+  /// mis. auth.login, meeting.created, attendance.corrected
+  action         String   @db.VarChar(100)
+  auditable_type String?  @db.VarChar(255)
+  auditable_id   BigInt?  @db.UnsignedBigInt
+  old_values     Json?
+  new_values     Json?
+  ip_address     String?  @db.VarChar(45)
+  user_agent     String?  @db.VarChar(500)
+  created_at     DateTime @default(now()) @db.Timestamp(0)
+
+  user User? @relation(fields: [user_id], references: [id], onDelete: SetNull, onUpdate: Restrict, map: "audit_logs_user_id_foreign")
+
+  @@index([action], map: "audit_logs_action_index")
+  @@index([auditable_type, auditable_id], map: "audit_logs_auditable_type_auditable_id_index")
+  @@index([created_at], map: "audit_logs_created_at_index")
+  @@map("audit_logs")
+}

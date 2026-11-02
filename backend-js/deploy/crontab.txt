@@ -1,0 +1,4 @@
+# crontab -u www-data -e
+# Penjadwal (status rapat, tutup absensi, pengingat, tugas terlambat) berjalan lewat supervisor (rapatku-scheduler),
+# jadi cron hanya untuk backup harian 01:30.
+30 1 * * * /var/www/rapatku/backend-js/deploy/backup.sh >> /var/log/rapatku/backup.log 2>&1

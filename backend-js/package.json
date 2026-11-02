@@ -1,0 +1,59 @@
+{
+  "name": "rapatku-backend-js",
+  "private": true,
+  "version": "1.0.0",
+  "description": "RapatKu REST API (NestJS + Prisma, JavaScript)",
+  "main": "dist/main.js",
+  "dependencies": {
+    "@nestjs/common": "^12.2.0",
+    "@nestjs/core": "^12.2.0",
+    "@nestjs/platform-express": "^12.2.0",
+    "@prisma/adapter-mariadb": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "docx": "^9.14.0",
+    "dotenv": "^18.0.9",
+    "exceljs": "^4.4.0",
+    "express": "5.3.0",
+    "file-type": "^22.2.0",
+    "luxon": "^3.7.2",
+    "mariadb": "^3.5.4",
+    "multer": "^2.5.0",
+    "pdfmake": "^0.3.12",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@babel/cli": "^8.0.6",
+    "@babel/core": "^8.0.7",
+    "@babel/plugin-proposal-decorators": "^8.0.2",
+    "@babel/preset-env": "^8.0.7",
+    "@babel/register": "^8.0.6",
+    "babel-jest": "^30.5.2",
+    "jest": "^30.5.2",
+    "prisma": "^7.10.1",
+    "supertest": "^7.3.1"
+  },
+  "allowScripts": {
+    "@prisma/engines@7.10.1": true
+  },
+  "scripts": {
+    "build": "rm -rf dist && babel src -d dist",
+    "start": "node --disable-warning=ExperimentalWarning dist/main.js",
+    "dev": "node --watch --disable-warning=ExperimentalWarning -r ./babel-register.js src/main.js",
+    "test": "NODE_OPTIONS='--experimental-vm-modules --disable-warning=ExperimentalWarning' jest --runInBand",
+    "migrate": "prisma migrate deploy",
+    "seed": "node dist/cli.js db:seed",
+    "scheduler": "node dist/cli.js schedule:work",
+    "cli": "node dist/cli.js",
+    "key:generate": "node -e \"console.log('base64:'+require('crypto').randomBytes(32).toString('base64'))\"",
+    "postinstall": "prisma generate"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "overrides": {
+    "uuid": "^11.1.1"
+  }
+}

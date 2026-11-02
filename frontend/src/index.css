@@ -1,0 +1,136 @@
+@import '@fontsource-variable/plus-jakarta-sans';
+@import 'tailwindcss';
+
+/*
+  RapatKu design tokens
+  Palet mengikuti identitas SMAMITA (lms.smam1ta.sch.id): biru navy #1B3D8C · oranye #F97316 · putih.
+  - ink    : navy SMAMITA (sidebar, kop, garis)
+  - paper  : latar dingin yang terang
+  - cobalt : aksi utama (biru SMAMITA)
+  - seal   : oranye SMAMITA — aksen, "hari ini" / butuh perhatian
+*/
+@theme {
+  --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink-950: #0a1b45;
+  --color-ink-900: #1b3d8c;
+  --color-ink-800: #2451aa;
+  --color-ink-700: #2e5fc2;
+  --color-ink-300: #bdccf0;
+  --color-ink-200: #dce5fa;
+
+  --color-paper: #f4f6fb;
+  --color-surface: #ffffff;
+  --color-line: #dfe5f0;
+  --color-line-strong: #c7d0e1;
+
+  --color-text: #0d2459;
+  --color-muted: #5a6a85;
+  --color-subtle: #8593ab;
+
+  --color-cobalt-50: #eef3ff;
+  --color-cobalt-100: #dce5fa;
+  --color-cobalt-600: #1b3d8c;
+  --color-cobalt-700: #0d2459;
+
+  --color-seal-50: #fff7ed;
+  --color-seal-100: #ffedd5;
+  --color-seal-600: #f97316;
+  --color-seal-700: #c2410c;
+
+  --color-ok-50: #e8f5ef;
+  --color-ok-600: #157f5b;
+  --color-warn-50: #fdf3e6;
+  --color-warn-600: #b25e09;
+  --color-danger-50: #fdecea;
+  --color-danger-600: #b42318;
+
+  --radius-tile: 0.625rem;
+  --shadow-raised: 0 1px 0 rgb(13 36 89 / 0.04), 0 1px 2px rgb(13 36 89 / 0.06);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-paper font-sans text-text antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-cobalt-600);
+    outline-offset: 2px;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* FullCalendar menyesuaikan token RapatKu */
+.fc {
+  --fc-border-color: var(--color-line);
+  --fc-today-bg-color: var(--color-seal-50);
+  --fc-event-bg-color: var(--color-cobalt-600);
+  --fc-event-border-color: var(--color-cobalt-600);
+  --fc-button-bg-color: var(--color-surface);
+  --fc-button-border-color: var(--color-line);
+  --fc-button-text-color: var(--color-text);
+  --fc-button-hover-bg-color: var(--color-paper);
+  --fc-button-hover-border-color: var(--color-line-strong);
+  --fc-button-active-bg-color: var(--color-ink-900);
+  --fc-button-active-border-color: var(--color-ink-900);
+  font-size: 0.8125rem;
+}
+.fc .fc-toolbar-title {
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+.fc .fc-button {
+  font-size: 0.75rem;
+  padding: 0.3rem 0.6rem;
+  box-shadow: none !important;
+}
+.fc .fc-button-primary:not(:disabled).fc-button-active {
+  color: #fff;
+}
+.fc .fc-daygrid-day-number,
+.fc .fc-col-header-cell-cushion {
+  color: var(--color-muted);
+  text-decoration: none;
+}
+.fc .fc-day-today .fc-daygrid-day-number {
+  color: var(--color-seal-700);
+  font-weight: 700;
+}
+.fc .fc-event {
+  border-radius: 4px;
+  padding: 0 2px;
+  cursor: pointer;
+}
+.fc .fc-event.is-cancelled {
+  --fc-event-bg-color: var(--color-line-strong);
+  text-decoration: line-through;
+}
+
+/* Cetak dokumen (surat undangan, daftar hadir): A4, latar putih, warna dipertahankan. */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm 16mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
