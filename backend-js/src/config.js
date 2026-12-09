@@ -64,9 +64,15 @@ function build() {
     },
 
     // Berkas notulensi terbit (PDF/Word + metadata) dikirim ke API aplikasi lain. URL kosong = fitur nonaktif.
+    // ARCHIVE_API_TYPE: generic (POST ke URL, token tetap) | arsip-berkas (login akun, unggah ke sub komponen).
     archiveApi: {
       url: str('ARCHIVE_API_URL'),
+      type: String(str('ARCHIVE_API_TYPE', 'generic')).toLowerCase(),
       token: str('ARCHIVE_API_TOKEN'),
+      username: str('ARCHIVE_API_USERNAME'),
+      password: str('ARCHIVE_API_PASSWORD'),
+      component: str('ARCHIVE_API_COMPONENT', 'Rapat'),
+      subComponent: str('ARCHIVE_API_SUB_COMPONENT', 'Notulensi'),
       format: str('ARCHIVE_API_FORMAT', 'pdf'),
       timeoutMs: int('ARCHIVE_API_TIMEOUT', 15000),
     },

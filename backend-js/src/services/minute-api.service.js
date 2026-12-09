@@ -5,6 +5,7 @@ import { config } from '../config'
 import { ExportService, MIME } from './export.service'
 import { MinuteService } from './minute.service'
 import { ArchiveService } from './archive.service'
+import { ArsipBerkasClient, describe } from './arsip-berkas.client'
 
 const FORMATS = ['pdf', 'docx']
 
@@ -85,6 +86,13 @@ export class MinuteApiService {
     const format = this.format()
     const data = await this.minutes.exportData(id)
     const buffer = format === 'pdf' ? await this.exporter.minutePdf(data) : await this.exporter.minuteDocx(data)
+
+    if (config.archiveApi.type === 'arsip-berkas') {
+      this.arsipBerkas ??= new ArsipBerkasClient()
+      const filename = this.exporter.filename(`notulensi-${metadata.kode_rapat}-v${metadata.versi}`, format)
+      await this.arsipBerkas.upload({ filename, buffer, mime: MIME[format], description: describe(metadata) })
+      return true
+    }
 
     const form = new FormData()
     form.append('metadata', JSON.stringify(metadata))
