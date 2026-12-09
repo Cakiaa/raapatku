@@ -17,33 +17,34 @@ export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobil
       <aside
         id="app-sidebar"
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col bg-linear-to-b from-ink-900 to-ink-950 text-ink-200 transition-[width,transform] duration-200',
-          'lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-50 flex w-[264px] shrink-0 flex-col bg-surface text-text shadow-[0_10px_30px_-18px_rgb(10_40_80/0.5)] transition-[width,transform] duration-200',
+          'lg:sticky lg:top-[6.75rem] lg:z-20 lg:max-h-[calc(100dvh-8.5rem)] lg:translate-x-0 lg:rounded-2xl',
           mobileOpen ? 'translate-x-0' : '-translate-x-full',
           collapsed && 'lg:w-[76px]',
         )}
         aria-label="Navigasi utama"
       >
-        <div className={cn('flex h-16 items-center gap-3 px-5', collapsed && 'lg:justify-center lg:px-0')}>
-          <BrandMark className="size-11 shrink-0 drop-shadow-[0_0_1.5px_rgb(255_255_255/0.7)]" />
-          <div className={cn('min-w-0', collapsed && 'lg:hidden')}>
-            <p className="text-[15px] leading-tight font-bold text-white">RapatKu</p>
-            <p className="truncate text-xs text-ink-300">SMAMITA</p>
+        {/* Kop kecil hanya di laci ponsel; di desktop logo sudah ada di header. */}
+        <div className="flex h-16 items-center gap-3 border-b border-line px-5 lg:hidden">
+          <BrandMark className="size-10 shrink-0" />
+          <div className="min-w-0">
+            <p className="text-[15px] leading-tight font-bold text-ink-900">RapatKu</p>
+            <p className="truncate text-xs text-muted">SMAMITA</p>
           </div>
           <button
             type="button"
             onClick={onCloseMobile}
-            className="ml-auto rounded-md p-1.5 text-ink-300 hover:bg-ink-800 hover:text-white lg:hidden"
+            className="ml-auto rounded-md p-1.5 text-muted hover:bg-paper hover:text-text"
             aria-label="Tutup menu"
           >
             <X className="size-5" />
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 pt-2 pb-4">
+        <nav className="min-h-0 flex-1 overflow-y-auto px-3 pt-4 pb-4">
           {sections.map((section) => (
             <div key={section.label} className="mb-5">
-              <p className={cn('mb-1.5 px-3 text-xs font-medium text-ink-300/80', collapsed && 'lg:sr-only')}>
+              <p className={cn('mb-1.5 border-b border-line px-3 pb-1.5 text-xs font-semibold tracking-wide text-subtle uppercase', collapsed && 'lg:sr-only')}>
                 {section.label}
               </p>
               <ul className="space-y-0.5">
@@ -57,12 +58,12 @@ export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobil
           ))}
         </nav>
 
-        <div className="hidden border-t border-ink-800 p-3 lg:block">
+        <div className="hidden border-t border-line p-3 lg:block">
           <button
             type="button"
             onClick={onToggleCollapsed}
             className={cn(
-              'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-ink-300 hover:bg-ink-800 hover:text-white',
+              'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted hover:bg-paper hover:text-text',
               collapsed && 'justify-center px-0',
             )}
             aria-label={collapsed ? 'Lebarkan sidebar' : 'Ciutkan sidebar'}
@@ -86,7 +87,7 @@ function SidebarItem({ item, collapsed, onNavigate }) {
     return (
       <span
         className={cn(
-          'flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2 text-sm text-ink-300/55',
+          'flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2 text-sm text-subtle/70',
           collapsed && 'lg:justify-center lg:px-0',
         )}
         title={`${item.label} tersedia di Tahap ${item.stage}`}
@@ -94,7 +95,7 @@ function SidebarItem({ item, collapsed, onNavigate }) {
       >
         <Icon className="size-[18px] shrink-0" aria-hidden />
         <span className={cn('flex-1 truncate', collapsed && 'lg:sr-only')}>{item.label}</span>
-        <span className={cn('text-[11px] text-ink-300/55', collapsed && 'lg:hidden')}>Tahap {item.stage}</span>
+        <span className={cn('text-[11px] text-subtle/70', collapsed && 'lg:hidden')}>Tahap {item.stage}</span>
       </span>
     )
   }
@@ -109,8 +110,8 @@ function SidebarItem({ item, collapsed, onNavigate }) {
           'relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
           collapsed && 'lg:justify-center lg:px-0',
           isActive
-            ? 'bg-seal-600 text-white shadow-[0_2px_8px_rgb(249_115_22/0.4)]'
-            : 'text-ink-200 hover:bg-white/10 hover:text-white',
+            ? 'bg-portal-600 text-white shadow-[0_2px_8px_rgb(0_66_139/0.4)]'
+            : 'text-text hover:bg-portal-400/10 hover:text-ink-900',
         )
       }
     >

@@ -150,7 +150,7 @@ export function InvitationLetter({ data, recipient, shareUrl }) {
           >
             <CalendarPlus className="size-4" aria-hidden /> Simpan ke kalender
           </button>
-          <span className="text-xs text-subtle">Absen di bawah ↓</span>
+          <span className="text-xs text-subtle">Formulir absen ada di atas ↑</span>
         </footer>
       )}
     </article>

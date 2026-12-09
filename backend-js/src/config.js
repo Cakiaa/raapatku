@@ -101,6 +101,8 @@ function build() {
       },
       // true = absen & konfirmasi lewat tautan rapat wajib kode verifikasi (NIP / 4 digit terakhir No. HP).
       attendance_code: bool('ATTENDANCE_REQUIRE_CODE', true),
+      // true = absen mandiri lewat tautan rapat wajib tanda tangan digital (muncul di daftar hadir).
+      attendance_signature: bool('ATTENDANCE_REQUIRE_SIGNATURE', true),
       // true = login dibatasi: hanya Admin dan pengguna berjabatan LOGIN_ALLOWED_POSITIONS.
       // Anggota lain memakai tautan undangan rapat (tanpa login).
       admin_only_login: bool('ADMIN_ONLY_LOGIN', true),

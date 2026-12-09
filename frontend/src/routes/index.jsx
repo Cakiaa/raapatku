@@ -24,6 +24,7 @@ const SettingsPage = lazy(() => import('@/pages/settings/SettingsPage'))
 const AuditLogPage = lazy(() => import('@/pages/settings/AuditLogPage'))
 const MeetingLinkPage = lazy(() => import('@/pages/invitations/MeetingLinkPage'))
 const AttendanceSheetPage = lazy(() => import('@/pages/attendance/AttendanceSheetPage'))
+const AttendanceListPage = lazy(() => import('@/pages/attendance/AttendanceListPage'))
 
 const InlineLoader = () => (
   <div className="space-y-4" role="status" aria-label="Memuat halaman">
@@ -65,6 +66,7 @@ export const routes = [
           { path: 'meetings/:id/edit', element: guarded('meetings.update', MeetingFormPage) },
           { path: 'meetings/:id/minutes', element: guarded('meetings.view_assigned', MinuteEditorPage) },
           { path: 'calendar', element: guarded('meetings.view_assigned', CalendarPage) },
+          { path: 'daftar-hadir', element: guarded('attendance.view', AttendanceListPage) },
           { path: 'minutes', element: guarded('minutes.read_published', MinutesPage) },
           { path: 'follow-ups', element: guarded('followups.view_own', FollowUpsPage) },
           { path: 'reports', element: guarded('reports.view', ReportsPage) },

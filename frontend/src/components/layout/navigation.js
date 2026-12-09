@@ -1,10 +1,10 @@
 import {
-  BarChart3, CalendarDays, FileText, Home, LayoutDashboard, ListChecks, ScrollText, Settings, Users, Video,
+  BarChart3, CalendarDays, ClipboardList, FileText, Home, LayoutDashboard, ListChecks, ScrollText, Settings, Users, Video,
 } from 'lucide-react'
 
 /**
  * Menu sidebar. `permission` menentukan siapa yang melihatnya (hanya UX —
- * backend tetap menolak dengan 403). Absensi dikelola per rapat (tab Absensi).
+ * backend tetap menolak dengan 403). Absensi dikelola per rapat (tab Absensi); menu Daftar hadir merangkum semua rapat.
  */
 export const NAV_SECTIONS = [
   {
@@ -19,6 +19,7 @@ export const NAV_SECTIONS = [
   {
     label: 'Pelaksanaan',
     items: [
+      { to: '/daftar-hadir', label: 'Daftar hadir', icon: ClipboardList, permission: 'attendance.view' },
       { to: '/minutes', label: 'Notulensi', icon: FileText, permission: 'minutes.read_published' },
       { to: '/follow-ups', label: 'Tindak lanjut', icon: ListChecks, permission: 'followups.view_own' },
     ],

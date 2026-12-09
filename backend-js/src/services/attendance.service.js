@@ -8,6 +8,29 @@ import { AttendanceStatus, MeetingStatus, Morph } from '../enums'
 
 const round1 = (x) => Math.round(x * 10) / 10
 
+/** Kanvas tanda tangan digital (koordinat path SVG). */
+export const SIGNATURE_BOX = { width: 400, height: 150 }
+const SIGNATURE_MAX_LENGTH = 20_000
+const SIGNATURE_MIN_POINTS = 8
+
+/**
+ * Validasi & normalisasi tanda tangan digital: path SVG hanya berisi perintah M/L dengan koordinat bilangan bulat
+ * di dalam kanvas 400×150 (tanpa teks bebas, aman ditampilkan sebagai <path d>). null = tidak valid / kosong.
+ */
+export function normalizeSignature(value) {
+  if (typeof value !== 'string') return null
+  const d = value.trim()
+  if (!d || d.length > SIGNATURE_MAX_LENGTH || !/^(?:[ML]\d{1,3} \d{1,3})+$/.test(d) || d[0] !== 'M') return null
+  const points = [...d.matchAll(/[ML](\d+) (\d+)/g)]
+  if (points.length < SIGNATURE_MIN_POINTS) return null
+  if (points.some(([, x, y]) => Number(x) > SIGNATURE_BOX.width || Number(y) > SIGNATURE_BOX.height)) return null
+  // Bukan coretan titik: harus ada bentang minimal.
+  const xs = points.map((p) => Number(p[1]))
+  const ys = points.map((p) => Number(p[2]))
+  if (Math.max(...xs) - Math.min(...xs) < 20 && Math.max(...ys) - Math.min(...ys) < 20) return null
+  return d
+}
+
 /**
  * Konfirmasi kehadiran (niat) dan check-in (kehadiran aktual) sengaja dipisah.
  * Semua waktu check-in memakai jam server, bukan jam perangkat peserta.
@@ -59,7 +82,7 @@ export class AttendanceService {
   }
 
   /** participant memuat relasi meeting. */
-  async checkIn(participant, method, req) {
+  async checkIn(participant, method, req, signature = null) {
     const meeting = participant.meeting
     const window = this.windowState(meeting)
     const tz = meeting.timezone
@@ -89,6 +112,7 @@ export class AttendanceService {
           status,
           checked_in_at: at,
           method,
+          signature,
           ip_address: req?.ip ?? null,
           user_agent: String(req?.get?.('User-Agent') ?? '').slice(0, 500),
         },

@@ -11,6 +11,7 @@ import { appInfoApi } from '@/api/appInfoApi'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { FieldError, Label } from '@/components/ui/label'
+import { PortalCard, PortalShell } from '@/components/layout/PortalShell'
 
 export default function LoginPage() {
   const { login, isLoggingIn } = useAuth()
@@ -39,23 +40,17 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="grid min-h-dvh place-items-center bg-paper px-4 py-10">
-      <div className="w-full max-w-[420px]">
-        {/* Lembar bergaya surat dinas: kop, garis ganda, lalu isi. */}
-        <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_24px_48px_-24px_rgb(20_40_75/0.25)]">
+    <PortalShell letter={info ? { institution_name: info.institution_name } : undefined}>
+      <div className="mx-auto w-full max-w-[460px]">
+        <PortalCard className="p-0 sm:p-0">
           <div className="px-7 pt-7 sm:px-9">
-            <img src="/brand/logo-horizontal.png" alt={info?.institution_name ?? 'SMA Muhammadiyah 1 Taman'} className="mx-auto h-auto w-full max-w-[300px]" />
-            <p className="mt-3 text-center text-[13px] font-semibold tracking-[0.12em] text-seal-700 uppercase">RapatKu · Manajemen Rapat</p>
-            <div className="mt-5 space-y-[3px]" aria-hidden>
-              <div className="h-[3px] bg-ink-900" />
-              <div className="h-px bg-ink-900" />
-            </div>
+            <h1 className="text-center text-xl font-bold tracking-tight">Formulir Masuk <span className="text-danger-600">Admin</span></h1>
+            <hr className="mt-4 border-line" />
           </div>
 
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5 px-7 pt-6 pb-8 sm:px-9">
             <div>
-              <h1 className="text-xl font-bold tracking-tight">Masuk</h1>
-              <p className="mt-1 text-sm text-muted">Khusus Admin, Kepala Sekolah, dan Wakil Kepala Sekolah. Anggota lain cukup membuka tautan undangan rapat dari Admin.</p>
+              <p className="text-sm text-muted">Khusus Admin, Kepala Sekolah, dan Wakil Kepala Sekolah. Anggota lain cukup membuka tautan undangan rapat dari Admin.</p>
             </div>
 
             {formError && (
@@ -114,11 +109,11 @@ export default function LoginPage() {
               Masuk
             </Button>
           </form>
-        </div>
-        <p className="mt-5 text-center text-xs text-subtle">
+        </PortalCard>
+        <p className="mt-5 text-center text-xs text-white/85">
           Lupa kata sandi? Hubungi Admin sekolah untuk mengatur ulang.
         </p>
       </div>
-    </div>
+    </PortalShell>
   )
 }

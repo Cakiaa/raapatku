@@ -7,6 +7,8 @@ export const meetingLinkApi = {
     http.get(`/public/meetings/${token}/participants/${participantId}`, { skipAuthRedirect: true }).then((r) => r.data.data),
   confirm: (token, participantId, payload) =>
     http.post(`/public/meetings/${token}/participants/${participantId}/confirm`, payload, { skipAuthRedirect: true }).then((r) => r.data),
-  checkIn: (token, participantId, code) =>
-    http.post(`/public/meetings/${token}/participants/${participantId}/check-in`, { code: code || null }, { skipAuthRedirect: true }).then((r) => r.data),
+  checkIn: (token, participantId, { code, signature } = {}) =>
+    http
+      .post(`/public/meetings/${token}/participants/${participantId}/check-in`, { code: code || null, signature: signature || null }, { skipAuthRedirect: true })
+      .then((r) => r.data),
 }

@@ -8,7 +8,7 @@ import { hmacSha256, safeEqual } from '../core/crypto'
 import { RateLimiter } from '../core/rate-limiter'
 import { validate } from '../core/validator'
 import { AttendanceStatus, MeetingStatus } from '../enums'
-import { AttendanceService } from '../services/attendance.service'
+import { AttendanceService, normalizeSignature } from '../services/attendance.service'
 import { MeetingLinkService } from '../services/meeting-link.service'
 import { MeetingLetterService } from '../services/meeting-letter'
 import { categoryLabel } from '../services/meeting-labels'
@@ -117,7 +117,11 @@ export class PublicMeetingController {
   async checkIn(req, res) {
     const meeting = await this.resolve(req)
     const participant = await this.participant(req, meeting)
-    const data = await validate(req.body ?? {}, { code: ['nullable', 'string', 'max:30'] }, { attributes: { code: 'kode verifikasi' } })
+    const data = await validate(
+      req.body ?? {},
+      { code: ['nullable', 'string', 'max:30'], signature: ['nullable', 'string', 'max:20000'] },
+      { attributes: { code: 'kode verifikasi', signature: 'tanda tangan' } },
+    )
     const tz = meeting.timezone
     const name = participant.user.name
     const current = participant.attendance
@@ -137,8 +141,14 @@ export class PublicMeetingController {
       )
     }
     this.verify(participant, data.code)
+    const signature = normalizeSignature(data.signature)
+    if (config.rapatku.attendance_signature && !signature) {
+      throw new ApiError(422, '', {
+        body: { message: 'Bubuhkan tanda tangan Anda pada kotak yang tersedia.', errors: { signature: ['Tanda tangan wajib diisi.'] } },
+      })
+    }
 
-    const attendance = await this.attendance.checkIn({ ...participant, meeting }, 'qr', req)
+    const attendance = await this.attendance.checkIn({ ...participant, meeting }, 'qr', req, signature)
     res.cookie(this.deviceCookie(meeting), this.deviceValue(meeting, participant.id), {
       httpOnly: true,
       sameSite: 'lax',
@@ -210,6 +220,7 @@ export class PublicMeetingController {
     return {
       participant: p,
       needs_code: this.needsCode(participant),
+      needs_signature: Boolean(config.rapatku.attendance_signature),
       attendance_window: window,
       can_check_in: window.state === 'open' && p.attendance_status === 'not_checked_in',
       device_used_by_other: Boolean(deviceOwner && deviceOwner !== participant.id),

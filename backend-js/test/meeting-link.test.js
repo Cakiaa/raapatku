@@ -164,6 +164,52 @@ describe('Tautan rapat & absen mandiri', () => {
     expect((await ctx.agent.post(`${base(stranger)}/check-in`)).status).toBe(404)
   })
 
+  describe('tanda tangan digital', () => {
+    const SIGN = 'M20 100L40 60L60 110L80 50L100 105L130 70L160 90L200 80L240 95'
+
+    beforeEach(() => {
+      config.rapatku.attendance_signature = true
+    })
+
+    test('check-in requires a drawn signature, which appears on the attendance sheet', async () => {
+      expect((await ctx.agent.get(base(budi))).body.data.needs_signature).toBe(true)
+
+      const none = await ctx.agent.post(`${base(budi)}/check-in`, { code: '5678' })
+      expect(none.status).toBe(422)
+      expect(none.body.errors.signature).toBeDefined()
+
+      const res = await ctx.agent.post(`${base(budi)}/check-in`, { code: '5678', signature: SIGN })
+      expect(res.status).toBe(200)
+      // Tanda tangan tidak dikirim balik lewat tautan publik.
+      expect(res.text).not.toContain(SIGN)
+      expect((await ctx.db.meetingAttendance.findUnique({ where: { meeting_participant_id: budi.id } })).signature).toBe(SIGN)
+
+      await ctx.agent.actingAs(admin)
+      const sheet = await ctx.agent.get(`/api/v1/meetings/${meeting.id}/attendance-sheet`)
+      const rows = Object.fromEntries(sheet.body.data.rows.map((r) => [r.name, r.signature]))
+      expect(rows).toEqual({ 'Budi Santoso': SIGN, 'Siti Aminah': null })
+    })
+
+    test('rejects scribbles that are too small, out of bounds, or not plain path data', async () => {
+      for (const signature of [
+        'M10 10L12 12L11 13L12 11L10 12L11 11L12 12L13 13', // titik kecil
+        'M20 100L40 60L60 110L80 50L100 105L130 70L160 90L999 80', // keluar kanvas
+        'M20 100L40 60"/><script>alert(1)</script>',
+        'M20 100L40 60L60 110',
+      ]) {
+        const res = await ctx.agent.post(`${base(budi)}/check-in`, { code: '5678', signature })
+        expect(res.status).toBe(422)
+      }
+      expect((await ctx.db.meetingAttendance.findUnique({ where: { meeting_participant_id: budi.id } }))?.checked_in_at ?? null).toBeNull()
+    })
+
+    test('can be turned off', async () => {
+      config.rapatku.attendance_signature = false
+      expect((await ctx.agent.get(base(budi))).body.data.needs_signature).toBe(false)
+      expect((await ctx.agent.post(`${base(budi)}/check-in`, { code: '5678' })).status).toBe(200)
+    })
+  })
+
   test('check-in before attendance opens is refused', async () => {
     clock.set(addMinutes(now(), -60))
     const res = await ctx.agent.post(`${base(budi)}/check-in`, { code: '031' })

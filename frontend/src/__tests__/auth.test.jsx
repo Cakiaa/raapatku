@@ -10,7 +10,7 @@ describe('Autentikasi', () => {
   it('mengarahkan pengguna tamu ke login dan menyimpan tujuan', async () => {
     const { router } = renderApp('/dashboard')
 
-    expect(await screen.findByRole('heading', { name: 'Masuk' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Formulir Masuk Admin' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/login')
     expect(router.state.location.search).toBe('?redirect=%2Fdashboard')
     expect(await screen.findByAltText('SMA Negeri Contoh')).toBeInTheDocument()

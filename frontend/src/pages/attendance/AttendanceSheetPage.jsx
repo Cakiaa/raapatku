@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Printer } from 'lucide-react'
 import { attendanceApi } from '@/api/attendanceApi'
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ErrorState } from '@/components/ui/states'
 import { Letterhead, SignatureBlock, placeDate } from '@/components/documents/LetterParts'
+import { SignatureImage } from '@/components/attendance/SignaturePad'
 import { formatDate, formatTimeRange } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -25,10 +26,11 @@ function Info({ label, children }) {
 
 /**
  * Daftar hadir rapat siap cetak (A4). Mode "terisi" memuat jam & status absen dari aplikasi;
- * mode "kosong" untuk tanda tangan basah. Kolom tanda tangan berselang-seling kiri/kanan seperti daftar hadir dinas.
+ * mode "kosong" untuk tanda tangan basah. Tanda tangan digital (dibubuhkan saat absen mandiri) tampil di mode terisi. Kolom tanda tangan berselang-seling kiri/kanan seperti daftar hadir dinas.
  */
 export default function AttendanceSheetPage() {
   const { id } = useParams()
+  const backTo = useLocation().state?.from
   const [blank, setBlank] = useState(false)
   const query = useQuery({ queryKey: ['attendance-sheet', id], queryFn: () => attendanceApi.sheet(id) })
 
@@ -60,7 +62,7 @@ export default function AttendanceSheetPage() {
       <div className="sticky top-0 z-10 border-b border-line bg-surface/95 backdrop-blur print:hidden">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-3 px-4 py-3">
           <Button variant="ghost" size="sm" asChild>
-            <Link to={`/meetings/${m.id}?tab=attendance`}><ArrowLeft aria-hidden /> Kembali</Link>
+            <Link to={backTo ?? `/meetings/${m.id}?tab=attendance`}><ArrowLeft aria-hidden /> Kembali</Link>
           </Button>
           <p className="min-w-0 flex-1 truncate text-sm font-semibold">Daftar hadir · {m.title}</p>
           <label className="flex items-center gap-2 text-sm">
@@ -112,8 +114,15 @@ export default function AttendanceSheetPage() {
                   {!blank && <td className="border border-black px-1 py-2 text-center align-middle tabular-nums">{r.time ?? ''}</td>}
                   <td className="border border-black px-2 py-2 text-center align-middle">{blank ? '' : status}</td>
                   {/* Nomor tanda tangan berselang: ganjil di kiri, genap di kanan. */}
-                  <td className="h-9 border border-black px-2 py-1 align-top text-[11px]">
+                  <td className="relative h-11 border border-black px-2 py-1 align-top text-[11px]">
                     <span className={cn('block', n % 2 === 0 && 'pl-[45%]')}>{n}.</span>
+                    {!blank && r.signature && (
+                      <SignatureImage
+                        path={r.signature}
+                        title={`Tanda tangan ${r.name}`}
+                        className={cn('absolute top-0.5 h-10 w-[52%]', n % 2 === 0 ? 'right-1' : 'left-4')}
+                      />
+                    )}
                   </td>
                 </tr>
               )

@@ -38,6 +38,11 @@
   --color-seal-600: #f97316;
   --color-seal-700: #c2410c;
 
+  /* Latar aplikasi gaya portal kegiatan — biru logo SMAMITA (#00428B) */
+  --color-portal-400: #0a5bb0;
+  --color-portal-500: #00428b;
+  --color-portal-600: #003172;
+
   --color-ok-50: #e8f5ef;
   --color-ok-600: #157f5b;
   --color-warn-50: #fdf3e6;

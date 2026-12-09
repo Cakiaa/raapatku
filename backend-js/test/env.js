@@ -16,6 +16,8 @@ Object.assign(process.env, {
   RAPATKU_INSTITUTION_NAME: 'Sekolah Uji',
   // Test lama menguji izin per role lewat login; mode "hanya Admin" diuji di meeting-link.test.js.
   ADMIN_ONLY_LOGIN: 'false',
+  // Tanda tangan digital absen diuji tersendiri di meeting-link.test.js.
+  ATTENDANCE_REQUIRE_SIGNATURE: 'false',
   RAPATKU_TIMEZONE: 'Asia/Jakarta',
   STORAGE_PATH: path.join(os.tmpdir(), `rapatku-test-storage-${process.pid}`),
 })

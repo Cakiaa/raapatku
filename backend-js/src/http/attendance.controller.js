@@ -119,6 +119,7 @@ export class AttendanceController {
           checked_in_at: iso(p.attendance?.checked_in_at),
           time: p.attendance?.checked_in_at ? fmt(p.attendance.checked_in_at, tz, 'HH:mm') : null,
           note: p.attendance?.note ?? p.attendance?.correction_reason ?? null,
+          signature: p.attendance?.signature ?? null,
         })),
       },
     }

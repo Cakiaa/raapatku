@@ -3,17 +3,18 @@ import { useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QRCodeSVG } from 'qrcode.react'
 import { toast } from 'sonner'
-import { CheckCircle2, Clock, KeyRound, LogIn, Printer, QrCode, XCircle } from 'lucide-react'
+import { CheckCircle2, Clock, KeyRound, LogIn, PenLine, Printer, QrCode, XCircle } from 'lucide-react'
 import { meetingLinkApi } from '@/api/meetingLinkApi'
 import { errorMessage } from '@/api/axios'
-import { BrandMark } from '@/components/layout/BrandMark'
+import { InfoItem, PortalCard, PortalShell } from '@/components/layout/PortalShell'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { InvitationLetter } from '@/components/meetings/InvitationLetter'
-import { formatDate, formatTime } from '@/lib/format'
+import { SignaturePad } from '@/components/attendance/SignaturePad'
+import { formatDate, formatTime, formatTimeRange } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const ATTEND_LABEL = { not_checked_in: 'Belum absen', present: 'Hadir', late: 'Terlambat', excused: 'Izin', sick: 'Sakit', absent: 'Tidak hadir' }
@@ -64,29 +65,28 @@ export default function MeetingLinkPage() {
 
   if (query.isPending) {
     return (
-      <Shell>
-        <div className="space-y-4" role="status" aria-label="Memuat undangan">
-          <Skeleton className="h-6 w-40" />
-          <Skeleton className="h-48 rounded-2xl" />
-          <Skeleton className="h-64 rounded-2xl" />
+      <PortalShell>
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,9fr)]" role="status" aria-label="Memuat undangan">
+          <Skeleton className="h-80 rounded-2xl bg-white/60" />
+          <Skeleton className="h-96 rounded-2xl bg-white/60" />
         </div>
-      </Shell>
+      </PortalShell>
     )
   }
 
   if (query.isError) {
     const res = query.error?.response
     return (
-      <Shell>
-        <div className="rounded-2xl border border-line bg-surface p-6 text-center">
+      <PortalShell>
+        <PortalCard className="mx-auto max-w-xl text-center">
           <XCircle className="mx-auto size-10 text-danger-600" aria-hidden />
           <h1 className="mt-3 text-lg font-bold">{res?.status === 404 ? 'Undangan tidak ditemukan' : 'Undangan tidak dapat dimuat'}</h1>
           <p className="mt-2 text-sm text-muted">{errorMessage(query.error)}</p>
           {!res || res.status >= 500 ? (
             <Button className="mt-5" variant="outline" onClick={() => query.refetch()}>Coba lagi</Button>
           ) : null}
-        </div>
-      </Shell>
+        </PortalCard>
+      </PortalShell>
     )
   }
 
@@ -98,34 +98,70 @@ export default function MeetingLinkPage() {
   const chosen = d.participants.find((p) => String(p.id) === String(participantId))
 
   return (
-    <Shell institution={d.institution_name}>
-      <div className="mb-3 flex justify-end print:hidden">
-        <Button size="sm" variant="outline" onClick={() => window.print()}><Printer aria-hidden /> Cetak / simpan PDF</Button>
+    <PortalShell letter={d.letter}>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,9fr)] lg:items-start print:hidden">
+        <PortalCard className="lg:sticky lg:top-6">
+          <h2 className="border-b border-line pb-4 text-center text-xl font-semibold">Informasi Rapat</h2>
+          <dl className="mt-5 space-y-6">
+            <InfoItem label="Nama Rapat">{m.title}</InfoItem>
+            <InfoItem label="Tanggal Rapat">{formatDate(m.start_at, { timeZone: tz })}</InfoItem>
+            <InfoItem label="Waktu"><span className="tabular">{formatTimeRange(m.start_at, m.end_at, tz)}</span></InfoItem>
+            <InfoItem label="Lokasi Rapat">{placeLabel(m)}</InfoItem>
+            {m.leader && <InfoItem label="Pimpinan Rapat">{m.leader_position ? `${m.leader} — ${m.leader_position}` : m.leader}</InfoItem>}
+          </dl>
+        </PortalCard>
+
+        <PortalCard>
+          <h1 className="text-center text-lg leading-snug font-bold text-balance sm:text-[22px]">
+            Formulir Konfirmasi & Absen <span className="text-danger-600">Peserta</span> {m.title}
+          </h1>
+          <hr className="mt-4 border-line" />
+
+          {cancelled ? (
+            <div className="mt-6 rounded-xl bg-danger-50 p-5 text-center">
+              <XCircle className="mx-auto size-9 text-danger-600" aria-hidden />
+              <p className="mt-2 font-bold text-danger-600">Rapat dibatalkan</p>
+              <p className="mt-1 text-sm text-muted">Formulir konfirmasi dan absen ditutup.</p>
+            </div>
+          ) : (
+            <>
+              <p className="mt-4 text-[13px] text-muted">Pilih nama Anda. Konfirmasi rencana kehadiran sebelum rapat, lalu tekan <span className="font-semibold">Absen sekarang</span> saat di lokasi.</p>
+              <label htmlFor="participant" className="mt-5 block text-[15px] font-medium after:ml-0.5 after:text-danger-600 after:content-['*']">Nama peserta</label>
+              <Select id="participant" className="mt-2" value={chosen ? participantId : ''} onChange={(e) => choose(e.target.value)}>
+                <option value="">--- Pilih nama Anda ---</option>
+                {d.participants.map((p) => (
+                  <option key={p.id} value={p.id}>{p.position ? `${p.name} — ${p.position}` : p.name}</option>
+                ))}
+              </Select>
+              {d.participants.length === 0 && <p className="mt-2 text-xs text-muted">Daftar peserta belum diisi Admin.</p>}
+              {chosen && <Participant key={chosen.id} token={token} participant={chosen} tz={tz} lateAfter={d.late_after} />}
+              <div className="mt-6 flex flex-col items-center gap-4 border-t border-dashed border-line-strong pt-5 text-center sm:flex-row sm:text-left">
+                <QRCodeSVG value={shareUrl} size={180} level="M" marginSize={2} className="h-auto w-full max-w-32 shrink-0 rounded-lg bg-white" title="QR absen rapat" />
+                <p className="flex items-start gap-1.5 text-xs text-muted"><QrCode className="size-4 shrink-0" aria-hidden /> Peserta lain dapat memindai QR ini untuk membuka undangan & absen di ponselnya sendiri.</p>
+              </div>
+            </>
+          )}
+        </PortalCard>
       </div>
 
-      <InvitationLetter data={d} recipient={chosen?.name} shareUrl={shareUrl} />
-
-      {!cancelled && (
-        <section className="mt-5 rounded-2xl border border-line bg-surface p-5 print:hidden">
-          <h2 className="flex items-center gap-2 font-bold"><QrCode className="size-5" aria-hidden /> Konfirmasi & absen rapat</h2>
-          <p className="mt-1 text-[13px] text-muted">Pilih nama Anda. Konfirmasi rencana kehadiran sebelum rapat, lalu tekan <span className="font-semibold">Absen sekarang</span> saat di lokasi.</p>
-          <label htmlFor="participant" className="mt-4 block text-[13px] font-semibold">Nama peserta</label>
-          <Select id="participant" className="mt-1.5" value={chosen ? participantId : ''} onChange={(e) => choose(e.target.value)}>
-            <option value="">— Pilih nama Anda —</option>
-            {d.participants.map((p) => (
-              <option key={p.id} value={p.id}>{p.position ? `${p.name} — ${p.position}` : p.name}</option>
-            ))}
-          </Select>
-          {d.participants.length === 0 && <p className="mt-2 text-xs text-muted">Daftar peserta belum diisi Admin.</p>}
-          {chosen && <Participant key={chosen.id} token={token} participant={chosen} tz={tz} lateAfter={d.late_after} />}
-          <div className="mt-5 flex flex-col items-center border-t border-dashed border-line-strong pt-5 text-center">
-            <QRCodeSVG value={shareUrl} size={180} level="M" marginSize={2} className="h-auto w-full max-w-44 rounded-lg bg-white" title="QR absen rapat" />
-            <p className="mt-2 text-xs text-muted">Peserta lain dapat memindai QR ini untuk membuka undangan & absen di ponselnya sendiri.</p>
-          </div>
-        </section>
-      )}
-    </Shell>
+      <section className="mt-6 print:mt-0" aria-label="Surat undangan">
+        <div className="mb-3 flex items-center justify-between gap-3 print:hidden">
+          <h2 className="font-semibold text-white">Surat undangan</h2>
+          <Button size="sm" variant="outline" onClick={() => window.print()}><Printer aria-hidden /> Cetak / simpan PDF</Button>
+        </div>
+        <InvitationLetter data={d} recipient={chosen?.name} shareUrl={shareUrl} />
+      </section>
+    </PortalShell>
   )
+}
+
+/** Lokasi ringkas untuk kartu informasi: luring, daring, atau hybrid. */
+function placeLabel(m) {
+  const place = [m.room, m.location].filter(Boolean).join(', ')
+  const online = m.online_platform || 'Daring'
+  if (m.type === 'online') return `Daring · ${online}`
+  if (m.type === 'hybrid') return `Hybrid luring dan daring${place ? ` · ${place}` : ''} · ${online}`
+  return place || 'Luring'
 }
 
 /** Kode verifikasi, konfirmasi kehadiran, dan absen untuk peserta yang dipilih. */
@@ -134,6 +170,7 @@ function Participant({ token, participant, tz, lateAfter }) {
   const key = ['meeting-link', token, 'participant', String(participant.id)]
   const [code, setCode] = useState(() => read(sessionStorage, codeKey(token, participant.id)))
   const [note, setNote] = useState('')
+  const [signature, setSignature] = useState(null)
   const query = useQuery({ queryKey: key, queryFn: () => meetingLinkApi.status(token, participant.id), retry: false })
 
   const onSaved = (r) => {
@@ -146,7 +183,7 @@ function Participant({ token, participant, tz, lateAfter }) {
     query.refetch()
   }
   const confirm = useMutation({ mutationFn: (status) => meetingLinkApi.confirm(token, participant.id, { status, note: note || null, code: code || null }), onSuccess: onSaved, onError })
-  const checkIn = useMutation({ mutationFn: () => meetingLinkApi.checkIn(token, participant.id, code), onSuccess: onSaved, onError })
+  const checkIn = useMutation({ mutationFn: () => meetingLinkApi.checkIn(token, participant.id, { code, signature }), onSuccess: onSaved, onError })
 
   if (query.isPending) return <Skeleton className="mt-4 h-40 rounded-xl" />
   if (query.isError) return <p className="mt-4 text-sm text-danger-600">{errorMessage(query.error)}</p>
@@ -156,15 +193,16 @@ function Participant({ token, participant, tz, lateAfter }) {
   const win = s.attendance_window
   const attended = ['present', 'late'].includes(p.attendance_status)
   const codeMissing = s.needs_code && !code.trim()
+  const signatureMissing = s.needs_signature && !signature
 
   return (
     <div className="mt-4 space-y-4">
       {s.needs_code && !attended && (
         <div>
-          <label htmlFor="code" className="flex items-center gap-1.5 text-[13px] font-semibold"><KeyRound className="size-4" aria-hidden /> Kode verifikasi</label>
+          <label htmlFor="code" className="flex items-center gap-1.5 text-[15px] font-medium"><KeyRound className="size-4" aria-hidden /> Kode verifikasi <span className="text-cobalt-600">(NIP / 4 digit No. HP)</span></label>
           <Input
             id="code"
-            className="mt-1.5"
+            className="mt-2 h-11"
             inputMode="numeric"
             autoComplete="off"
             maxLength={30}
@@ -234,13 +272,22 @@ function Participant({ token, participant, tz, lateAfter }) {
             {win.state === 'not_open' && `Absen dibuka ${formatDate(win.opens_at, { timeZone: tz, weekday: false })} pukul ${formatTime(win.opens_at, { timeZone: tz })}.`}
             {win.state === 'closed' && 'Absen sudah ditutup. Hubungi Admin bila Anda hadir.'}
           </p>
+          {s.needs_signature && s.can_check_in && !s.device_used_by_other && (
+            <div className="mt-3">
+              <label htmlFor="signature" className="flex items-center gap-1.5 text-[15px] font-medium after:ml-0.5 after:text-danger-600 after:content-['*']">
+                <PenLine className="size-4" aria-hidden /> Tanda tangan
+              </label>
+              <p className="mt-1 text-xs text-muted">Gambar tanda tangan Anda dengan jari. Tanda tangan ini tercantum di daftar hadir rapat.</p>
+              <SignaturePad id="signature" className="mt-2" onChange={setSignature} disabled={checkIn.isPending} />
+            </div>
+          )}
           {s.device_used_by_other && (
             <p className="mt-2 rounded-lg bg-warn-50 px-3 py-2 text-xs text-warn-600">Perangkat ini sudah dipakai absen untuk peserta lain. Gunakan ponsel Anda sendiri.</p>
           )}
           <Button
             size="lg"
             className="mt-3 h-12 w-full text-base"
-            disabled={!s.can_check_in || codeMissing || s.device_used_by_other}
+            disabled={!s.can_check_in || codeMissing || signatureMissing || s.device_used_by_other}
             loading={checkIn.isPending}
             onClick={() => checkIn.mutate()}
           >
@@ -248,23 +295,6 @@ function Participant({ token, participant, tz, lateAfter }) {
           </Button>
         </div>
       )}
-    </div>
-  )
-}
-
-function Shell({ institution, children }) {
-  return (
-    <div className="min-h-dvh bg-paper print:min-h-0 print:bg-white">
-      <header className="border-b-2 border-seal-600 bg-linear-to-r from-ink-900 to-ink-700 text-white print:hidden">
-        <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3.5">
-          <BrandMark className="size-11 shrink-0 drop-shadow-[0_0_1.5px_rgb(255_255_255/0.7)]" />
-          <div className="min-w-0">
-            <p className="text-[15px] leading-tight font-bold">Undangan rapat</p>
-            <p className="truncate text-xs text-ink-300">{institution ?? 'RapatKu'}</p>
-          </div>
-        </div>
-      </header>
-      <main className="mx-auto max-w-2xl px-4 pt-6 pb-12 print:max-w-none print:p-0">{children}</main>
     </div>
   )
 }
